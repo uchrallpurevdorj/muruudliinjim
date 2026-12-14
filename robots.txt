@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Disallow: /account/
+Disallow: /admin/
+Disallow: /attendance/
+Disallow: /community/
+Disallow: /lessons/
+Disallow: /materials/
+Disallow: /login/
+Disallow: /enroll/
+Disallow: /vocab/
+Disallow: /backend/
+
+Sitemap: https://muruudliinjim.com/sitemap.xml
