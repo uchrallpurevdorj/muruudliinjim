@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="mn" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Админ — Мөрөөдлийн жим</title>
+<meta name="description" content="Админ самбар.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#123C8C">
+<link rel="icon" href="../assets/logo-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css?v=32">
+<script>document.documentElement.classList.remove('no-js')</script>
+</head>
+<body>
+<header class="nav" id="nav">
+  <div class="nav__in">
+    <a class="brand" href="../" aria-label="Мөрөөдлийн жим — нүүр"><img src="../assets/logo-mark.svg" alt=""><span><b>Мөрөөдлийн жим</b><small>DREAM WAY · EPS MONGOLIA</small></span></a>
+    <nav class="nav__links" aria-label="Үндсэн цэс"><a href="../#about">Бидний тухай</a><a href="../#courses">Сургалтууд</a><a href="../materials/">Материал</a></nav>
+    <div class="nav__cta"><a class="nav__acc" data-auth href="../login/">Нэвтрэх</a><button class="burger" id="burger" aria-label="Цэс нээх" aria-expanded="false"><span></span><span></span><span></span></button></div>
+  </div>
+  <div class="menu" id="menu"><a href="../#about">Бидний тухай</a><a href="../#courses">Сургалтууд</a><a href="../materials/">Материал</a><a data-auth="menu" href="../login/">Нэвтрэх</a></div>
+</header>
+
+<section class="page-hero">
+  <div class="wrap">
+    <span class="eyebrow" style="display:block">Админ</span>
+    <h2>Удирдлагын самбар</h2>
+    <p class="lead">Бүх сурагч, сургалтын бүртгэл, төлбөрийн төлөв. <a href="../account/" style="font-weight:800;white-space:nowrap">Миний хуудас →</a> · <a href="#" data-out2 style="font-weight:800;white-space:nowrap;color:var(--accent)">Гарах (өөр данс руу сэлгэх)</a></p>
+  </div>
+</section>
+<main class="wrap adm" id="adm">
+  <div class="loading" id="loading"><span class="spin"></span></div>
+  <div class="panel hidden" id="deny"><h3>Хандах эрхгүй</h3><p class="muted">Энэ хуудсыг зөвхөн админ харна.</p><a class="btn" href="../account/">Миний хуудас</a></div>
+  <div class="hidden" id="app" style="display:grid;gap:24px">
+    <div class="stats">
+      <a class="stat" href="#uSec"><small>Бүртгэлтэй данс</small><b id="stU">0</b></a>
+      <div class="stat"><small>Бүртгэл</small><b id="stE">0</b></div>
+      <div class="stat"><small>Төлөгдсөн орлого</small><b id="stR">₮0</b></div>
+      <div class="stat stat--red"><small>Төлөгдөөгүй</small><b id="stP">0</b></div>
+    </div>
+    <section class="panel" id="uSec">
+      <h3 class="t" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px">Бүртгүүлсэн данснууд <span class="ucnt" id="uCnt">0</span> <button class="sbtn" id="ucsv" style="margin-left:auto">CSV татах</button></h3>
+      <div class="tools">
+        <input id="uq" placeholder="Нэр, имэйл, утсаар хайх…">
+        <select id="uf"><option value="">Бүх данс</option><option value="paid">Төлбөр төлсөн</option><option value="unpaid">Төлбөр хүлээгдэж буй</option><option value="none">Сургалтад бүртгүүлээгүй</option><option value="teacher">Багш</option><option value="admin">Админ</option></select>
+      </div>
+      <div class="tbl"><table><thead><tr><th>#</th><th>Нэр</th><th>Имэйл</th><th>Утас</th><th>Бүртгүүлсэн</th><th>Сургалт</th><th>Төлбөр</th><th>Үйлдэл</th></tr></thead><tbody id="users"></tbody></table></div>
+    </section>
+    <div class="amodal hidden" id="uModal" role="dialog" aria-modal="true" aria-labelledby="umT">
+      <form class="amodal__box" id="uForm" novalidate>
+        <h3 id="umT" class="t" style="margin:0 0 4px">Данс засах</h3>
+        <p class="muted" id="umSub" style="margin:0 0 18px;font-size:14px"></p>
+        <div class="fld" id="f-umName"><label for="umName">Нэр</label><input id="umName" maxlength="80"><span class="em">Нэрээ оруулна уу</span></div>
+        <div class="fld" id="f-umPhone"><label for="umPhone">Утас (8 оронтой)</label><input id="umPhone" inputmode="numeric" maxlength="8"><span class="em">8 оронтой утасны дугаар оруулна уу</span></div>
+        <div class="fld"><label for="umCourse">Сургалт</label><select id="umCourse"><option value="">Сургалтгүй</option></select></div>
+        <div class="fld" id="f-umPay"><label>Төлбөр</label>
+          <div class="seg"><label><input type="radio" name="umPay" value="unpaid"> Төлөгдөөгүй</label><label><input type="radio" name="umPay" value="paid"> Төлөгдсөн</label></div>
+        </div>
+        <p class="em2 hidden" id="umErr"></p>
+        <div class="amodal__act"><button type="button" class="sbtn" id="umCancel">Болих</button><button class="sbtn sbtn--ok" id="umSave">Хадгалах</button></div>
+      </form>
+    </div>
+    <section class="panel">
+      <h3 class="t" style="display:flex;justify-content:space-between;margin-bottom:16px">Сургалтын бүртгэл <button class="sbtn" id="csv">CSV татах</button></h3>
+      <div class="tools">
+        <input id="q" placeholder="Код, нэр, утас, имэйлээр хайх…">
+        <select id="fStatus"><option value="">Бүх төлөв</option><option value="paid">Төлөгдсөн</option><option value="unpaid">Төлөгдөөгүй</option></select>
+        <select id="fCourse"><option value="">Бүх сургалт</option></select>
+      </div>
+      <div class="tbl"><table><thead><tr><th>Код</th><th>Сурагч</th><th>Сургалт / цаг</th><th>Дүн</th><th>Огноо</th><th>Төлөв</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+    </section>
+    <section class="panel" id="cSec">
+      <h3 class="t" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px">Сургалтын мэдээлэл <a class="sbtn" href="../#courses" target="_blank">Нүүрэнд харах ↗</a></h3>
+      <p class="muted" style="margin:0 0 16px;font-size:14.5px">Нүүр хуудасны сургалтын картуудын нэр, хуваарь, үнэ, үлдсэн суудлыг энд засна. <b>Үнэ өөрчилбөл</b> шинэ бүртгэл, төлбөр, QPay бүгд шинэ үнээр явна (өмнө үүссэн бүртгэлийн үнэ хэвээр).</p>
+      <h4 style="margin:0 0 4px">Хугацааны үнэ (бүх сургалтад)</h4>
+      <p class="muted" style="margin:0;font-size:14px">Сурагч бүртгүүлэхдээ 1/2/3/6 сараас сонгоно. Төлбөрийг бүтнээр эсвэл 50%-иар төлж болно, эхний төлбөр орсноор суудал баталгаажна.</p>
+      <form id="prform" class="prcfg" novalidate><span id="prcfg" style="display:contents"></span></form><p id="prmsg" class="muted" style="margin:-8px 0 16px;font-size:14px"></p>
+      <div class="cgrid" id="cgrid"></div>
+    </section>
+    <section class="panel" id="kSec">
+      <h3 class="t" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px">Анги ба хичээлийн хуваарь <a class="sbtn" href="../attendance/">Ирц удирдах →</a></h3>
+      <p class="muted" style="margin:0 0 16px;font-size:14.5px">Анги үүсгээд сургалт, багш, хичээлийн өдөр/цаг, сурагчдыг сонгоно. Багш хичээл болсон өдөр бүр <b>Ирц</b> хуудсаар сурагчдын ирцийг бүртгэнэ, сурагч өөрийн хуваарь, ирцээ «Миний хуудас»-аас харна.</p>
+      <form class="pform" id="kform" novalidate>
+        <input type="hidden" id="kid">
+        <div class="fld" id="f-kname" style="margin:0"><label for="kname">Ангийн нэр</label><input id="kname" maxlength="80" placeholder="Жишээ: Өглөөний анги А"><span class="em">Ангийн нэрийг оруулна уу</span></div>
+        <div class="row2">
+          <div class="fld" style="margin:0"><label for="kcourse">Сургалт</label><select id="kcourse"></select></div>
+          <div class="fld" style="margin:0"><label for="kteacher">Багш</label><select id="kteacher"></select></div>
+        </div>
+        <div class="fld" id="f-kdays" style="margin:0"><label>Хичээлийн өдрүүд</label><div class="dchips" id="kdays"></div><span class="em">Ядаж нэг өдөр сонгоно уу</span></div>
+        <div class="row2">
+          <div class="fld" style="margin:0"><label for="ktime">Цаг</label><input id="ktime" maxlength="30" placeholder="08:00–10:00"></div>
+          <div class="fld" style="margin:0"><label for="kroom">Танхим / холбоос</label><input id="kroom" maxlength="80" placeholder="Жишээ: 3-р давхар, 302 тоот"></div>
+        </div>
+        <div class="row2">
+          <div class="fld" id="f-kstart" style="margin:0"><label for="kstart">Эхлэх өдөр</label><input id="kstart" type="date"><span class="em">Эхлэх өдрийг сонгоно уу</span></div>
+          <div class="fld" style="margin:0"><label for="kend">Дуусах өдөр (заавал биш)</label><input id="kend" type="date"></div>
+        </div>
+        <div class="fld" style="margin:0"><label>Сурагчид <b id="kcnt">0</b></label>
+          <input id="ksearch" placeholder="Нэр, имэйл, утсаар хайх" style="margin-bottom:8px">
+          <div class="spick" id="kpick"></div></div>
+        <label class="chk"><input type="checkbox" id="kdone"> Анги дууссан (архивлах)</label>
+        <p class="em2 hidden" id="kmsg"></p>
+        <div class="pform__act"><button class="btn btn--accent" id="ksave" type="submit">Анги нэмэх</button><button class="btn btn--line hidden" id="kcancel" type="button">Болих</button></div>
+      </form>
+      <div class="plist" id="klist" style="margin-top:20px"></div>
+    </section>
+    <section class="panel" id="rSec">
+      <h3 class="t" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px">Сэтгэгдэл <a class="sbtn" href="../reviews/" target="_blank">Нийтийн харагдац ↗</a></h3>
+      <p class="muted" style="margin:0 0 16px;font-size:14.5px">Суралцагч, төгссөн хүмүүсийн бичсэн сэтгэгдлийг шалгаж нийтэлнэ. Зөвхөн «Нийтэлсэн» нь нүүр хуудас, сэтгэгдлийн хуудсанд харагдана.</p>
+      <div class="plist" id="rlist2"></div>
+    </section>
+    <section class="panel" id="wSec">
+      <h3 class="t" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px">Үгийн сан (үгийн чэллэнж) <a class="sbtn" href="../vocab/" target="_blank">Чэллэнж харах ↗</a></h3>
+      <p class="muted" style="margin:0 0 16px;font-size:14.5px">Өдөр бүр дарааллаар нь 10 үг гарна. Нэг мөрөнд нэг үг: <b>Солонгос үг - Монгол утга - (заавал биш) жишээ өгүүлбэр</b>. Шалгалтын сонголт гаргахад дор хаяж 4 үг хэрэгтэй.</p>
+      <form class="pform" id="wform" novalidate>
+        <div class="fld" style="margin:0"><label for="wtext">Үгс (мөр бүрт нэг үг)</label><textarea id="wtext" rows="6" placeholder="안전모 - Малгай, каска&#10;작업장 - Ажлын талбай - 작업장에서 안전모를 쓰세요."></textarea></div>
+        <p class="muted" id="wprev" style="margin:8px 0 0;font-size:14px"></p>
+        <p class="em2 hidden" id="wmsg"></p>
+        <div class="pform__act"><button class="btn btn--accent" type="submit">Үг нэмэх</button></div>
+      </form>
+      <p class="muted" style="margin:18px 0 8px"><b id="wcnt">0</b> үг · 10 үгээр <b id="wdays">0</b> өдрийн чэллэнж</p>
+      <div class="plist" id="wlist"></div>
+    </section>
+    <section class="panel" id="tSec">
+      <h3 class="t" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px">Багш нарын танилцуулга <a class="sbtn" href="../teachers/" target="_blank">Нийтийн харагдац ↗</a></h3>
+      <p class="muted" style="margin:0 0 16px;font-size:14.5px">Нүүр хуудасны «Мэргэжлийн багш» картаар орж үзэх багш бүрийн нэр, зураг, намтрыг энд оруулна.</p>
+      <form class="pform" id="tform" novalidate>
+        <input type="hidden" id="tid">
+        <div class="fld" id="f-tname" style="margin:0"><label for="tname">Нэр</label><input id="tname" maxlength="80" placeholder="Жишээ: Бат-Эрдэнэ багш"><span class="em">Багшийн нэрийг оруулна уу</span></div>
+        <div class="fld" style="margin:0"><label for="ttitle">Чиглэл / цол</label><input id="ttitle" maxlength="120" placeholder="Жишээ: Солонгос хэлний багш"></div>
+        <div class="fld" style="margin:0"><label for="texp">Туршлага</label><input id="texp" maxlength="80" placeholder="Жишээ: 8 жил"></div>
+        <div class="fld" style="margin:0"><label for="tsub">Заадаг сэдэв (таслалаар)</label><input id="tsub" maxlength="240" placeholder="Уншлага, Сонсгол, Хэл зүй"></div>
+        <div class="fld" style="margin:0"><label for="tbio">Танилцуулга</label><textarea id="tbio" maxlength="4000" rows="5"></textarea></div>
+        <div class="fld" style="margin:0"><label for="tfile">Зураг</label><input id="tfile" type="file" accept="image/*">
+          <div id="tprev" class="tprev hidden"><img alt=""><button type="button" class="sbtn" id="trm">Зургийг хасах</button></div></div>
+        <div class="fld" style="margin:0"><label for="torder">Дараалал (жижиг нь түрүүлж)</label><input id="torder" type="number" min="0" max="99" placeholder="1"></div>
+        <label class="chk"><input type="checkbox" id="tpub" checked> Нийтэд харагдуулах</label>
+        <p class="em2 hidden" id="tmsg"></p>
+        <div class="pform__act"><button class="btn btn--accent" id="tsave" type="submit">Багш нэмэх</button><button class="btn btn--line hidden" id="tcancel" type="button">Болих</button></div>
+      </form>
+      <div class="plist" id="tlist" style="margin-top:20px"></div>
+    </section>
+    <section class="panel" id="lSec">
+      <h3 class="t" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px">Видео хичээл <a class="sbtn" href="../lessons/" target="_blank">Сурагчийн харагдац ↗</a></h3>
+      <p class="muted" style="margin:0 0 16px;font-size:14.5px">Видеогоо YouTube-д <b>Unlisted (Жагсаалтад ороогүй)</b> байдлаар байршуулаад холбоосыг нь энд оруулна. Хичээлийг зөвхөн тухайн сургалтын төлбөрийг төлсөн сурагч үзнэ.</p>
+      <form class="pform" id="lform" novalidate>
+        <input type="hidden" id="lid">
+        <div class="fld" id="f-lurl" style="margin:0"><label for="lurl">YouTube холбоос</label><input id="lurl" type="url" placeholder="https://youtu.be/…  эсвэл  https://www.youtube.com/watch?v=…"><span class="em">YouTube-ийн зөв холбоос оруулна уу</span></div>
+        <div class="lprev hidden" id="lprev"><img alt=""><span class="muted">Видео олдлоо ✓</span></div>
+        <div class="fld" id="f-ltitle" style="margin:0"><label for="ltitle">Хичээлийн гарчиг</label><input id="ltitle" maxlength="140" placeholder="1.1 Эгшиг үсэг ㅏ ㅓ ㅗ ㅜ"><span class="em">Гарчгаа бичнэ үү</span></div>
+        <div class="row3">
+          <div class="fld" style="margin:0"><label for="lcourse">Сургалт</label><select id="lcourse"><option value="all">Бүх сургалт</option></select></div>
+          <div class="fld" style="margin:0"><label for="lchap">Бүлэг</label><input id="lchap" maxlength="80" list="lchaps" placeholder="Бүлэг 1: Хангыл"><datalist id="lchaps"></datalist></div>
+          <div class="fld" style="margin:0"><label for="lorder">Дараалал</label><input id="lorder" type="number" min="0" step="1" placeholder="1"></div>
+        </div>
+        <div class="fld" style="margin:0"><label for="lbody">Тайлбар / тэмдэглэл (заавал биш)</label><textarea id="lbody" maxlength="20000" style="min-height:120px" placeholder="## Шинэ үгс&#10;- 사과 — алим"></textarea></div>
+        <div class="fld" id="f-lpdf" style="margin:0"><label for="lpdf">PDF / материалын холбоос (заавал биш)</label><input id="lpdf" type="url" placeholder="https://drive.google.com/…"><span class="em">https:// -ээр эхэлсэн холбоос</span></div>
+        <label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="checkbox" id="lpub" checked style="width:18px;height:18px"> Нийтлэх (сурагчдад харагдана)</label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn--accent" type="submit" id="lsave">Хичээл нэмэх</button><button class="btn btn--ghost hidden" type="button" id="lcancel">Болих</button></div>
+        <div id="lmsg"></div>
+      </form>
+      <div class="plist" id="llist"></div>
+    </section>
+    <section class="panel" id="matSec">
+      <h3 class="t" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px">Материал / блог <a class="sbtn" href="../materials/" target="_blank">Хуудсыг харах ↗</a></h3>
+      <form class="pform" id="pform" novalidate>
+        <input type="hidden" id="pid">
+        <div class="row2">
+          <div class="fld" id="f-title" style="margin:0"><label for="ptitle">Гарчиг</label><input id="ptitle" maxlength="140"><span class="em">Гарчиг оруулна уу</span></div>
+          <div class="fld" style="margin:0"><label for="pcat">Ангилал</label><select id="pcat"></select></div>
+        </div>
+        <div class="fld" style="margin:0"><label for="psum">Товч тайлбар (картан дээр харагдана)</label><input id="psum" maxlength="220"></div>
+        <div class="fld" style="margin:0"><label for="pbody">Агуулга</label><textarea id="pbody" maxlength="20000"></textarea></div>
+        <p class="hint">Бичих заавар: <b>## Гарчиг</b> · <b>- жагсаалт</b> · <b>**тод**</b> · хүснэгт: <b>| A | B |</b> мөр бүрт</p>
+        <div class="fld" id="f-pdf" style="margin:0"><label for="ppdf">PDF / файлын холбоос (заавал биш)</label><input id="ppdf" type="url" placeholder="https://drive.google.com/file/d/…/view"><span class="em">https:// -ээр эхэлсэн холбоос оруулна уу</span></div>
+        <p class="hint">Google Drive дээр файлаа байршуулаад «Хуваалцах → Холбоос бүхий хэн ч» болгож, холбоосыг энд хуулна.</p>
+        <label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="checkbox" id="ppub" checked style="width:18px;height:18px"> Нийтлэх (сурагчдад харагдана)</label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn--accent" type="submit" id="psave">Нийтлэх</button><button class="btn btn--ghost hidden" type="button" id="pcancel">Болих</button></div>
+        <div id="pmsg"></div>
+      </form>
+      <div class="plist" id="plist"></div>
+      <button class="sbtn hidden" id="seed" style="margin-top:14px">Жишээ материал нэмэх (4)</button>
+    </section>
+    <section class="panel" id="qSec">
+      <h3 class="t" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px">Тестийн асуулт <a class="sbtn" href="../test/" target="_blank">Тестийг харах ↗</a></h3>
+      <p class="muted" id="qStat" style="margin:0 0 16px;font-size:14.5px"></p>
+      <form class="pform" id="qform" novalidate>
+        <input type="hidden" id="qid">
+        <div class="row2">
+          <div class="fld" style="margin:0"><label for="qsec">Хэсэг</label><select id="qsec"><option value="reading">Уншлага</option><option value="listening">Сонсгол</option></select></div>
+          <div class="fld" style="margin:0"><label for="qtopic">Сэдэв</label><input id="qtopic" maxlength="40" placeholder="Үгийн сан, Тэмдэглэгээ, Яриа…"></div>
+        </div>
+        <div class="fld" id="f-qprompt" style="margin:0"><label for="qprompt">Асуулт (монголоор)</label><input id="qprompt" maxlength="200" placeholder="Энэ үг юу гэсэн утгатай вэ?"><span class="em">Асуултаа бичнэ үү</span></div>
+        <div class="fld" id="f-qbox" style="margin:0"><label for="qbox" id="qboxL">Солонгос текст (дэлгэц дээр харагдана)</label><textarea id="qbox" maxlength="600" style="min-height:80px" class="kr"></textarea><span class="em">Сонсголын асуултад солонгос текст заавал хэрэгтэй</span></div>
+        <p class="hint" id="qboxH">Жишээ: 사과 · 금연 · 저는 몽골 ( ) 입니다.</p>
+        <div class="fld hidden" id="f-qaudio" style="margin:0"><label for="qaudio">Аудио холбоос (заавал биш)</label><input id="qaudio" type="url" placeholder="https://…mp3"><span class="em">https:// -ээр эхэлсэн холбоос</span></div>
+        <button class="sbtn hidden" type="button" id="qplay" style="justify-self:start">▶ Туршиж сонсох</button>
+        <div class="fld" id="f-qopts" style="margin:0"><label>Хариултууд (зөвийг нь сонгоно)</label>
+          <div class="qopts"><label class="qopt"><input type="radio" name="qans" value="0" checked><span>1</span><input class="qo" maxlength="120" placeholder="Хариулт 1"></label><label class="qopt"><input type="radio" name="qans" value="1"><span>2</span><input class="qo" maxlength="120" placeholder="Хариулт 2"></label><label class="qopt"><input type="radio" name="qans" value="2"><span>3</span><input class="qo" maxlength="120" placeholder="Хариулт 3"></label><label class="qopt"><input type="radio" name="qans" value="3"><span>4</span><input class="qo" maxlength="120" placeholder="Хариулт 4"></label></div>
+          <span class="em">4 хариултаа бүгдийг бөглөнө үү</span></div>
+        <div class="fld" style="margin:0"><label for="qexp">Тайлбар (дүнгийн дараа харагдана, заавал биш)</label><input id="qexp" maxlength="300"></div>
+        <label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="checkbox" id="qpub" checked style="width:18px;height:18px"> Нийтлэх (тестэд орно)</label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn--accent" type="submit" id="qsave">Асуулт нэмэх</button><button class="btn btn--ghost hidden" type="button" id="qcancel">Болих</button></div>
+        <div id="qmsg"></div>
+      </form>
+      <div class="seg" id="qfilter" style="margin-top:22px"><button type="button" data-f="" aria-selected="true">Бүгд</button><button type="button" data-f="reading">Уншлага</button><button type="button" data-f="listening">Сонсгол</button></div>
+      <div class="plist" id="qlist"></div>
+      <button class="sbtn hidden" id="qseed" style="margin-top:14px">Жишээ асуулт нэмэх (40)</button>
+    </section>
+  </div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot__bot" style="margin-top:0;border:0;padding-top:0"><span>© 2026 Мөрөөдлийн жим · <a href="tel:+97688043323">8804-3323</a> · <a href="tel:+97699260386">9926-0386</a></span><span>Demo хувилбар</span></div>
+  </div>
+</footer>
+<script src="../js/seed-questions.js?v=32"></script>
+<script src="../js/seed-posts.js?v=32"></script>
+<script src="../js/config.js?v=32"></script>
+<script type="module" src="../js/store.js?v=32"></script>
+<script src="../js/main.js?v=32"></script>
+<script type="module" src="../js/admin.js?v=32"></script>
+</body>
+</html>

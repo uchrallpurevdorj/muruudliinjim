@@ -1,0 +1,303 @@
+rules_version = '2';
+// Мөрөөдлийн жим — Firestore хамгаалалт.
+// ADMIN: доорх жагсаалтад өөрийн Gmail-ээ бичнэ (js/config.js ADMINS-тай ижил).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me(uid) { return signedIn() && request.auth.uid == uid; }
+    // Имэйлээ баталгаажуулсан хэрэглэгч
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    function isAdmin() {
+      return signedIn() && request.auth.token.email_verified == true
+        && request.auth.token.email in ['uchrall.purevdorj@gmail.com', 'buyanaa3266@gmail.com'];
+    }
+    // Курсийн үнэ — сайтаас ирсэн үнэ үүнтэй таарахгүй бол бүртгэл үүсэхгүй
+    // Админ засварласан үнэ (courses/{key}.price) байвал түүнийг, үгүй бол анхны үнийг ашиглана
+    function priceOf(c) {
+      return exists(/databases/$(database)/documents/courses/$(c))
+        ? get(/databases/$(database)/documents/courses/$(c)).data.price
+        : {'basic': 450000, 'intensive': 550000, 'online': 390000}[c];
+    }
+    // Хугацааны үнэ: settings/pricing (админ) эсвэл анхны үнэ
+    function defTier(m) { return m == 1 ? 300000 : m == 2 ? 550000 : m == 3 ? 750000 : 1400000; }
+    function tierPrice(m) {
+      return exists(/databases/$(database)/documents/settings/pricing)
+        ? get(/databases/$(database)/documents/settings/pricing).data.get('m' + string(m), defTier(m))
+        : defTier(m);
+    }
+    function okEnrPrice(d) {
+      return ('months' in d && d.months in [1, 2, 3, 6]) ? d.price == tierPrice(d.months) : d.price == priceOf(d.course);
+    }
+    function okStr(v, n) { return v is string && v.size() <= n; }
+
+    match /users/{uid} {
+      allow read: if me(uid) || isAdmin();
+      allow create: if me(uid)
+        && request.resource.data.keys().hasOnly(['email', 'name', 'phone', 'createdAt'])
+        && okStr(request.resource.data.name, 80) && okStr(request.resource.data.phone, 8);
+      allow update: if me(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone'])
+        && okStr(request.resource.data.name, 80) && okStr(request.resource.data.phone, 8);
+      // Админ дансны нэр, утсыг засна
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone'])
+        && okStr(request.resource.data.name, 80) && okStr(request.resource.data.phone, 8);
+
+      // Видео хичээлийн явц: үзсэн хичээл бүрт нэг баримт
+      match /progress/{lid} {
+        allow read: if me(uid) || isAdmin();
+        allow create: if me(uid) && verified() && request.resource.data.keys().hasOnly(['at']);
+        allow delete: if me(uid);
+      }
+
+      match /tests/{tid} {
+        allow read: if me(uid) || isAdmin();
+        allow create: if me(uid) && verified()
+          && request.resource.data.keys().hasOnly(['score', 'total', 'mode', 'createdAt', 'qs'])
+          && (!('qs' in request.resource.data) || (request.resource.data.qs is list && request.resource.data.qs.size() <= 40))
+          && request.resource.data.total is int
+          && request.resource.data.total >= 1 && request.resource.data.total <= 40
+          && request.resource.data.score is int
+          && request.resource.data.score >= 0 && request.resource.data.score <= request.resource.data.total;
+      }
+    }
+
+    // Үнийн тохиргоо: хүн бүр уншина (үнэ харуулна), зөвхөн админ бичнэ
+    match /settings/{k} {
+      allow read: if true;
+      allow write: if isAdmin() && k == 'pricing'
+        && request.resource.data.keys().hasOnly(['m1', 'm2', 'm3', 'm6', 'updatedAt'])
+        && request.resource.data.get('m1', 1000) is int && request.resource.data.get('m1', 1000) >= 1000
+        && request.resource.data.get('m2', 1000) is int && request.resource.data.get('m2', 1000) >= 1000
+        && request.resource.data.get('m3', 1000) is int && request.resource.data.get('m3', 1000) >= 1000
+        && request.resource.data.get('m6', 1000) is int && request.resource.data.get('m6', 1000) >= 1000;
+    }
+
+    match /enrollments/{id} {
+      allow read: if (signedIn() && resource.data.uid == request.auth.uid) || isAdmin();
+      // Сурагч зөвхөн "unpaid" бүртгэл ШИНЭЭР үүсгэнэ. Төлөвийг зөвхөн админ эсвэл
+      // сервер (Apps Script, QPay) өөрчилнө.
+      allow create: if verified()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'unpaid'
+        && request.resource.data.months in [1, 2, 3, 6]
+        && request.resource.data.price == tierPrice(request.resource.data.months)
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'phone', 'course', 'courseName', 'months', 'price', 'time', 'level', 'note', 'status', 'createdAt'])
+        && okStr(request.resource.data.note, 500) && okStr(request.resource.data.name, 80);
+      // Админ өөр хүний нэр дээр бүртгэл үүсгэж, төлөв/сургалтыг засна
+      allow create: if isAdmin()
+        && okEnrPrice(request.resource.data)
+        && request.resource.data.status in ['paid', 'unpaid']
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'phone', 'course', 'courseName', 'months', 'price', 'paidAmt', 'time', 'level', 'note', 'status', 'createdAt', 'paidAt', 'paidBy', 'startAt', 'extraDays']);
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paidAt', 'paidBy', 'course', 'courseName', 'price', 'paidAmt', 'startAt', 'extraDays'])
+        && request.resource.data.get('extraDays', 0) is int && request.resource.data.get('extraDays', 0) >= -365 && request.resource.data.get('extraDays', 0) <= 730
+        && okEnrPrice(request.resource.data)
+        && request.resource.data.get('paidAmt', 0) >= 0 && request.resource.data.get('paidAmt', 0) <= request.resource.data.price;
+      allow delete: if isAdmin();
+    }
+
+    // Анги ба хуваарь: админ үүсгэнэ; багш өөрийнхөө ангийг, сурагч өөрийн ангийг уншина
+    match /classes/{id} {
+      allow read: if signedIn() && (isAdmin() || resource.data.teacherUid == request.auth.uid || request.auth.uid in resource.data.students);
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['name', 'course', 'teacherUid', 'teacherName', 'days', 'time', 'start', 'end', 'room', 'students', 'roster', 'status', 'createdAt', 'updatedAt'])
+        && okStr(request.resource.data.name, 80) && request.resource.data.course is string && request.resource.data.course.size() <= 16
+        && request.resource.data.days is list && request.resource.data.days.size() <= 7
+        && request.resource.data.students is list && request.resource.data.students.size() <= 200
+        && request.resource.data.status in ['active', 'done'];
+      allow delete: if isAdmin();
+    }
+
+    // Ирц: сурагч бүрийн өдөр бүрийн бүртгэл (doc id = ангиID_огноо_uid). Багш өөрийн ангид бүртгэнэ, админ бүгдийг удирдана
+    match /attendance/{id} {
+      allow read: if signedIn() && (isAdmin() || resource.data.uid == request.auth.uid
+        || (isTeacher() && get(/databases/$(database)/documents/classes/$(resource.data.classId)).data.teacherUid == request.auth.uid));
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['classId', 'date', 'uid', 'status', 'by', 'at'])
+        && request.resource.data.status in ['p', 'l', 'e', 'a']
+        && request.resource.data.date is string && request.resource.data.date.size() == 10
+        && request.resource.data.by == request.auth.uid
+        && id == request.resource.data.classId + '_' + request.resource.data.date + '_' + request.resource.data.uid
+        && (isAdmin() || (isTeacher() && get(/databases/$(database)/documents/classes/$(request.resource.data.classId)).data.teacherUid == request.auth.uid
+          && request.resource.data.uid in get(/databases/$(database)/documents/classes/$(request.resource.data.classId)).data.students));
+      allow delete: if isAdmin();
+    }
+
+    // Сэтгэгдэл: нэвтэрсэн хүн (1 хүнд 1 сэтгэгдэл, doc id = uid) бичнэ → админ зөвшөөрсний дараа нийтэд харагдана
+    match /reviews/{uid} {
+      allow read: if resource.data.status == 'approved' || me(uid) || isAdmin();
+      allow create, update: if verified() && me(uid) && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'role', 'rating', 'text', 'status', 'createdAt'])
+        && request.resource.data.status == 'pending'
+        && okStr(request.resource.data.name, 60) && request.resource.data.name.size() > 0
+        && request.resource.data.role in ['student', 'alum', 'worker']
+        && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && okStr(request.resource.data.text, 700) && request.resource.data.text.size() >= 10;
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['pending', 'approved', 'hidden'];
+      allow delete: if isAdmin() || me(uid);
+    }
+
+    // Үгийн сан (админ нэмнэ) ба үгийн чэллэнжийн оноо (чансаа)
+    match /words/{id} {
+      allow read: if signedIn();
+      allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(['kr', 'mn', 'ex', 'order'])
+        && okStr(request.resource.data.kr, 60) && request.resource.data.kr.size() > 0
+        && okStr(request.resource.data.mn, 120) && request.resource.data.mn.size() > 0 && okStr(request.resource.data.ex, 200);
+      allow delete: if isAdmin();
+    }
+    match /vstats/{uid} {
+      allow read: if signedIn();
+      allow create, update: if verified() && me(uid)
+        && request.resource.data.keys().hasOnly(['name', 'points', 'words', 'streak', 'days', 'lastDay', 'wk', 'wkPts', 'mo', 'moPts', 'updatedAt'])
+        && okStr(request.resource.data.name, 60)
+        && request.resource.data.points is int && request.resource.data.words is int
+        && request.resource.data.points - (resource == null ? 0 : resource.data.points) >= 0
+        && request.resource.data.points - (resource == null ? 0 : resource.data.points) <= 200
+        && request.resource.data.words - (resource == null ? 0 : resource.data.words) >= 0
+        && request.resource.data.words - (resource == null ? 0 : resource.data.words) <= 10
+        && request.resource.data.streak is int && request.resource.data.days is int
+        && request.resource.data.wkPts is int && request.resource.data.moPts is int
+        && request.resource.data.lastDay is string && request.resource.data.lastDay.size() == 10;
+      allow delete: if isAdmin();
+    }
+
+    // Сургалтын карт (нэр, үнэ, хуваарь, суудал): хэн ч уншина, зөвхөн админ засна
+    match /courses/{key} {
+      allow read: if true;
+      allow create, update: if isAdmin() && key.matches('[a-z0-9]{3,16}')
+        && request.resource.data.keys().hasOnly(['name', 'lvl', 'kr', 'lines', 'price', 'seats', 'pop', 'hidden', 'updatedAt'])
+        && okStr(request.resource.data.name, 80) && request.resource.data.name.size() > 0 && okStr(request.resource.data.lvl, 40) && okStr(request.resource.data.kr, 30)
+        && request.resource.data.lines is list && request.resource.data.lines.size() <= 6
+        && request.resource.data.price is int && request.resource.data.price >= 1000 && request.resource.data.price <= 100000000
+        && request.resource.data.seats is int && request.resource.data.seats >= 0 && request.resource.data.seats <= 999
+        && request.resource.data.pop is bool && request.resource.data.hidden is bool;
+      allow delete: if isAdmin() && !(key in ['basic', 'intensive', 'online']);
+    }
+
+    // Багш нарын танилцуулга: нийтэлсэнийг хэн ч (нэвтрээгүй ч) уншина, зөвхөн админ бичнэ
+    match /tprofiles/{id} {
+      allow read: if resource.data.published == true || isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['name', 'title', 'exp', 'subjects', 'bio', 'photo', 'order', 'published', 'createdAt', 'updatedAt'])
+        && okStr(request.resource.data.name, 80) && okStr(request.resource.data.title, 120)
+        && okStr(request.resource.data.exp, 80) && okStr(request.resource.data.subjects, 240)
+        && okStr(request.resource.data.bio, 4000) && okStr(request.resource.data.photo, 300000)
+        && request.resource.data.published is bool;
+      allow delete: if isAdmin();
+    }
+
+    // Материал / блог: нэвтэрсэн хүн бүр нийтлэгдсэнийг уншина, зөвхөн админ бичнэ
+    match /posts/{id} {
+      allow read: if (verified() && resource.data.published == true) || isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['title', 'category', 'summary', 'body', 'pdfUrl', 'published', 'author', 'createdAt', 'updatedAt'])
+        && okStr(request.resource.data.title, 140) && okStr(request.resource.data.body, 20000)
+        && request.resource.data.published is bool;
+      allow delete: if isAdmin();
+    }
+
+    // Тестийн асуулт: нийтэлсэн асуултыг хэн ч уншина (нэвтрээгүй хүн ч тест өгнө), зөвхөн админ бичнэ
+    match /questions/{id} {
+      allow read: if resource.data.published == true || isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['section', 'topic', 'prompt', 'box', 'audioUrl', 'options', 'answer', 'explain', 'published', 'author', 'createdAt', 'updatedAt'])
+        && request.resource.data.section in ['reading', 'listening']
+        && request.resource.data.options is list && request.resource.data.options.size() == 4
+        && request.resource.data.answer is int && request.resource.data.answer >= 0 && request.resource.data.answer <= 3
+        && okStr(request.resource.data.prompt, 200) && okStr(request.resource.data.box, 600);
+      allow delete: if isAdmin();
+    }
+
+    // Сурагчийн эрх: төлбөр төлөгдсөн сургалтууд (админ самбар шинэчилнэ)
+    match /access/{uid} {
+      allow read: if me(uid) || isAdmin();
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['courses', 'updatedAt'])
+        && request.resource.data.courses is list;
+      allow delete: if isAdmin();
+    }
+    function myCourses() { return get(/databases/$(database)/documents/access/$(request.auth.uid)).data.courses; }
+
+    // Видео хичээл: зөвхөн тухайн сургалтын төлбөрийг төлсөн, имэйлээ баталгаажуулсан сурагч үзнэ
+    match /lessons/{id} {
+      allow read: if isAdmin() || isTeacher() || (verified() && resource.data.published == true
+        && exists(/databases/$(database)/documents/access/$(request.auth.uid))
+        && (resource.data.course in myCourses() || (resource.data.course == 'all' && myCourses().size() > 0)));
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['course', 'chapter', 'order', 'title', 'videoId', 'body', 'pdfUrl', 'published', 'author', 'createdAt', 'updatedAt'])
+        && request.resource.data.course is string && request.resource.data.course.size() <= 16
+        && okStr(request.resource.data.title, 140) && okStr(request.resource.data.chapter, 80)
+        && okStr(request.resource.data.videoId, 20) && okStr(request.resource.data.body, 20000)
+        && request.resource.data.published is bool;
+      allow delete: if isAdmin();
+    }
+
+    // ---------------- Community (төлбөр төлсөн сурагч + багш + админ) ----------------
+    // Багш: админ томилно. Багш community-д pin хийх, устгах эрхтэй, видео хичээл үзнэ.
+    function isTeacher() { return verified() && exists(/databases/$(database)/documents/teachers/$(request.auth.uid)); }
+    function staff() { return isAdmin() || isTeacher(); }
+    function member() {
+      return staff() || (verified() && exists(/databases/$(database)/documents/access/$(request.auth.uid)) && myCourses().size() > 0);
+    }
+    function roleOk(r) { return r == 'student' || (r == 'teacher' && isTeacher()) || (r == 'admin' && isAdmin()); }
+
+    match /teachers/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(['name', 'email', 'createdAt'])
+        && okStr(request.resource.data.name, 80) && okStr(request.resource.data.email, 120);
+      allow delete: if isAdmin();
+    }
+
+    match /cposts/{pid} {
+      allow read: if member();
+      allow create: if member()
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'role', 'cat', 'text', 'imgs', 'poll', 'pinned', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid && roleOk(request.resource.data.role)
+        && okStr(request.resource.data.name, 80)
+        && request.resource.data.cat in ['news', 'q', 'practice', 'free']
+        && (request.resource.data.cat != 'news' || staff())
+        && okStr(request.resource.data.text, 5000)
+        && request.resource.data.imgs is list && request.resource.data.imgs.size() <= 4
+        && request.resource.data.poll is list && request.resource.data.poll.size() <= 6
+        && (request.resource.data.pinned == false || (request.resource.data.pinned == true && staff()));
+      allow update: if staff() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pinned'])
+        && request.resource.data.pinned is bool;
+      allow delete: if staff() || (signedIn() && resource.data.uid == request.auth.uid);
+
+      match /likes/{uid} {
+        allow read: if member();
+        allow create: if me(uid) && member() && request.resource.data.keys().hasOnly(['at']);
+        allow delete: if me(uid);
+      }
+      match /votes/{uid} {
+        allow read: if member();
+        allow create: if me(uid) && member() && request.resource.data.keys().hasOnly(['opt', 'at'])
+          && request.resource.data.opt is int && request.resource.data.opt >= 0
+          && request.resource.data.opt < get(/databases/$(database)/documents/cposts/$(pid)).data.poll.size();
+        allow delete: if me(uid);
+      }
+      match /comments/{cid} {
+        allow read: if member();
+        allow create: if member()
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'role', 'text', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid && roleOk(request.resource.data.role)
+          && okStr(request.resource.data.name, 80)
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000;
+        allow delete: if staff() || (signedIn() && resource.data.uid == request.auth.uid);
+      }
+    }
+
+    // Community-ийн зураг: утсан дээр шахсан JPEG (data URL), нэг баримтад нэг зураг
+    match /cimgs/{id} {
+      allow read: if member();
+      allow create: if member()
+        && request.resource.data.keys().hasOnly(['uid', 'data', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.data is string && request.resource.data.data.size() < 700000
+        && request.resource.data.data.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$');
+      allow delete: if staff() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+  }
+}
